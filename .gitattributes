@@ -1,0 +1,22 @@
+* -text
+*.cs text eol=lf
+*.shader text eol=lf
+*.cginc text eol=lf
+*.hlsl text eol=lf
+*.json text eol=lf
+*.inputactions text eol=lf
+*.meta text eol=lf
+*.unity text=auto eol=lf
+*.prefab text=auto eol=lf
+*.mat text=auto eol=lf
+*.controller text=auto eol=lf
+*.overrideController text=auto eol=lf
+*.anim text=auto eol=lf
+*.asmdef text eol=lf
+*.asmref text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.uss text eol=lf
+*.uxml text eol=lf
+*.gitignore text eol=lf
+*.gitattributes text eol=lf
