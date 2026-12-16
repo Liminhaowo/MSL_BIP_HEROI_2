@@ -68,8 +68,11 @@ public sealed class LightBeam : MonoBehaviour
     private void Update()
     {
         Energy = Mathf.Clamp(Energy, 0f, Mathf.Max(0.01f, maxEnergy));
-        if (aimCamera == null && Camera.main != null)
-            aimCamera = Camera.main.GetComponent<BipCamera>();
+        if (aimCamera == null)
+        {
+            Camera mainCamera = Camera.main;
+            if (mainCamera != null) aimCamera = mainCamera.GetComponent<BipCamera>();
+        }
         bool held = action != null && action.IsPressed();
         bool allowed = QuestFlags.HasLightPulse && combat != null && combat.isActiveAndEnabled &&
             (movement == null || (movement.isActiveAndEnabled && !movement.IsDashing && !movement.TransferLocked)) && combat.firePoint != null &&

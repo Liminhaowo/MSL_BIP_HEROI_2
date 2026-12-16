@@ -22,6 +22,8 @@ public sealed class ChapterCinematics : MonoBehaviour
 
     private Transform player;
     private BipCamera orbitCamera;
+    private Health solarProtectedHealth;
+    private bool previousSolarInvulnerability;
     private int sequenceVersion;
     private bool sequenceActive;
     private bool sequenceBlocksGameplay;
@@ -56,7 +58,8 @@ public sealed class ChapterCinematics : MonoBehaviour
     public void Initialize(Transform playerTransform)
     {
         player = playerTransform;
-        orbitCamera = Camera.main != null ? Camera.main.GetComponent<BipCamera>() : null;
+        Camera mainCamera = Camera.main;
+        orbitCamera = mainCamera != null ? mainCamera.GetComponent<BipCamera>() : null;
     }
 
     public void PlayOpeningSequence()
@@ -76,7 +79,7 @@ public sealed class ChapterCinematics : MonoBehaviour
 
     public void PlaySolarAwakening(Transform hero)
     {
-        if (hero != null) StartCoroutine(SolarSequence(hero));
+        if (isActiveAndEnabled && hero != null) StartCoroutine(SolarSequence(hero));
     }
 
     private IEnumerator SolarSequence(Transform hero)
@@ -86,13 +89,22 @@ public sealed class ChapterCinematics : MonoBehaviour
             if (hero == null) yield break;
             yield return null;
         }
+        if (hero == null) yield break;
         Health health = hero.GetComponent<Health>();
         if (health == null || health.Current <= 0) yield break;
-        bool wasInvulnerable = health.invulnerable;
+        solarProtectedHealth = health;
+        previousSolarInvulnerability = health.invulnerable;
         health.invulnerable = true;
         yield return RunSequence("DESPERTAR SOLAR", "FORMA ÁUREA", "A LUZ ADORMECIDA DESPERTA EM BIP",
             3.5f, true, true, new Color(1f, 0.68f, 0.12f), hero, 4.2f, null, false);
-        if (health != null && health.Current > 0) health.invulnerable = wasInvulnerable;
+        RestoreSolarProtection();
+    }
+
+    private void RestoreSolarProtection()
+    {
+        if (solarProtectedHealth != null && solarProtectedHealth.Current > 0)
+            solarProtectedHealth.invulnerable = previousSolarInvulnerability;
+        solarProtectedHealth = null;
     }
 
     public IEnumerator PlayPhaseTransition(Transform boss)
@@ -138,6 +150,7 @@ public sealed class ChapterCinematics : MonoBehaviour
         bool blockGameplay, bool allowSkip, Color color, Transform focus, float shotDistance,
         Vector3? point, bool fadeFromBlack)
     {
+        if (!isActiveAndEnabled) yield break;
         int token = ++sequenceVersion;
         if (orbitCamera != null)
         {
@@ -303,8 +316,11 @@ public sealed class ChapterCinematics : MonoBehaviour
     private void OnDisable()
     {
         sequenceVersion++;
+        StopAllCoroutines();
+        RestoreSolarProtection();
         sequenceActive = false;
         sequenceBlocksGameplay = false;
+        skippable = false;
         fadeFromBlackSequence = false;
         dialogueShotActive = false;
         if (orbitCamera != null) orbitCamera.EndCinematicFocus();

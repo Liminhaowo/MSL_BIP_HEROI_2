@@ -19,6 +19,7 @@ public sealed class ForgePortal : MonoBehaviour
     private Health playerHealth;
     private InputAction interact;
     private bool transitioning;
+    private Coroutine transferRoutine;
     private bool fadingOut;
     private float fadeStarted;
     private GUIStyle promptStyle;
@@ -56,7 +57,7 @@ public sealed class ForgePortal : MonoBehaviour
             DialogueUI.Busy || ChapterMenus.BlocksGameplay || ChapterMenus.JustClosed || !Application.isFocused || Time.timeScale <= 0f ||
             playerHealth == null || playerHealth.Current <= 0 || ChapterProgression.Instance == null || !ChapterProgression.Instance.ForgeAccessible)
             return;
-        StartCoroutine(Transfer());
+        transferRoutine = StartCoroutine(Transfer());
     }
 
     private void UpdateRing()
@@ -86,7 +87,8 @@ public sealed class ForgePortal : MonoBehaviour
         {
             if (player.TransferTo(position, destination.rotation))
             {
-                BipCamera camera = Camera.main != null ? Camera.main.GetComponent<BipCamera>() : null;
+                Camera mainCamera = Camera.main;
+                BipCamera camera = mainCamera != null ? mainCamera.GetComponent<BipCamera>() : null;
                 if (camera != null) camera.SnapToTarget();
                 ChapterProgression.Instance.MarkForgeReached();
             }
@@ -94,8 +96,14 @@ public sealed class ForgePortal : MonoBehaviour
         fadingOut = true;
         fadeStarted = Time.unscaledTime;
         yield return new WaitForSecondsRealtime(Mathf.Max(0.05f, transitionSeconds));
-        if (player != null) player.SetTransferLock(false);
+        FinishTransfer();
+    }
+
+    private void FinishTransfer()
+    {
+        if (transitioning && player != null) player.SetTransferLock(false);
         transitioning = false;
+        transferRoutine = null;
     }
 
     private bool TryFindFloor(out Vector3 position)
@@ -150,8 +158,8 @@ public sealed class ForgePortal : MonoBehaviour
 
     private void OnDisable()
     {
-        if (player != null && transitioning) player.SetTransferLock(false);
-        transitioning = false;
+        if (transferRoutine != null) StopCoroutine(transferRoutine);
+        FinishTransfer();
         if (ring != null && originalProperties != null)
         {
             ring.widthMultiplier = originalWidth;

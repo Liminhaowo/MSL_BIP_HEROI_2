@@ -44,8 +44,11 @@ public class PlayerCombat : MonoBehaviour
         if (DialogueUI.Busy || ChapterMenus.BlocksGameplay || ChapterMenus.JustClosed || (ChapterProgression.Instance != null && ChapterProgression.Instance.GameplayLocked) || !Application.isFocused || Time.timeScale <= 0f ||
             (movement != null && (!movement.isActiveAndEnabled || movement.IsDashing || movement.TransferLocked)) || (ownHealth != null && ownHealth.Current == 0))
             return;
-        if (aimCamera == null && Camera.main != null)
-            aimCamera = Camera.main.GetComponent<BipCamera>();
+        if (aimCamera == null)
+        {
+            Camera mainCamera = Camera.main;
+            if (mainCamera != null) aimCamera = mainCamera.GetComponent<BipCamera>();
+        }
         if (aimCamera != null && (!aimCamera.CursorLocked || aimCamera.CapturedThisFrame))
             return;
         if (beam != null && beam.IsChanneling)

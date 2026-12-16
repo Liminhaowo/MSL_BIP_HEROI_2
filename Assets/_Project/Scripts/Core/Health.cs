@@ -23,6 +23,7 @@ public class Health : MonoBehaviour
     private bool isDead;
     private Renderer[] hitRenderers;
     private Coroutine hitFlash;
+    private MaterialPropertyBlock[] originalFlashBlocks;
     private float flashUntil;
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int LegacyColor = Shader.PropertyToID("_Color");
@@ -48,7 +49,7 @@ public class Health : MonoBehaviour
         int previous = Current;
         Current = Mathf.Max(0, Current - adjustedDamage);
         DamageApplied?.Invoke(this, previous - Current, source);
-        if (hitRenderers != null && gameObject.activeInHierarchy)
+        if (hitRenderers != null && isActiveAndEnabled)
         {
             flashUntil = Time.time + 0.12f;
             if (hitFlash == null)
@@ -65,30 +66,42 @@ public class Health : MonoBehaviour
 
     private IEnumerator FlashHit()
     {
-        MaterialPropertyBlock[] original = new MaterialPropertyBlock[hitRenderers.Length];
+        originalFlashBlocks = new MaterialPropertyBlock[hitRenderers.Length];
+        MaterialPropertyBlock flashBlock = new MaterialPropertyBlock();
         for (int i = 0; i < hitRenderers.Length; i++)
         {
             Renderer renderer = hitRenderers[i];
             if (renderer == null)
                 continue;
-            MaterialPropertyBlock block = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(block);
-            original[i] = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(original[i]);
-            block.SetColor(BaseColor, Color.white * 2f);
-            block.SetColor(LegacyColor, Color.white * 2f);
-            renderer.SetPropertyBlock(block);
+            renderer.GetPropertyBlock(flashBlock);
+            originalFlashBlocks[i] = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(originalFlashBlocks[i]);
+            flashBlock.SetColor(BaseColor, Color.white * 2f);
+            flashBlock.SetColor(LegacyColor, Color.white * 2f);
+            renderer.SetPropertyBlock(flashBlock);
         }
         while (Time.time < flashUntil)
             yield return null;
+        RestoreHitFlash();
+    }
+
+    private void RestoreHitFlash()
+    {
+        if (originalFlashBlocks == null) return;
         for (int i = 0; i < hitRenderers.Length; i++)
         {
             Renderer renderer = hitRenderers[i];
-            if (renderer == null)
-                continue;
-            renderer.SetPropertyBlock(original[i]);
+            if (renderer != null && originalFlashBlocks[i] != null)
+                renderer.SetPropertyBlock(originalFlashBlocks[i]);
         }
+        originalFlashBlocks = null;
         hitFlash = null;
+    }
+
+    private void OnDisable()
+    {
+        if (hitFlash != null) StopCoroutine(hitFlash);
+        RestoreHitFlash();
     }
 
     public void Heal(int amount)

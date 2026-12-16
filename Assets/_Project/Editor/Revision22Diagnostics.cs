@@ -48,7 +48,7 @@ public static class Revision22Diagnostics
     [MenuItem("BipRPG/Revisão 2.2/Diagnóstico manual/Registrar estado das sentinelas")]
     private static void ReportSentinels()
     {
-        foreach (SentinelAI sentinel in UnityEngine.Object.FindObjectsByType<SentinelAI>(FindObjectsSortMode.None))
+        foreach (SentinelAI sentinel in UnityEngine.Object.FindObjectsByType<SentinelAI>())
         {
             NavMeshAgent agent = sentinel.Agent;
             if (agent == null || !agent.isOnNavMesh)
@@ -88,7 +88,7 @@ public static class Revision22Diagnostics
         CharacterController controller = player != null ? player.GetComponent<CharacterController>() : null;
         if (controller == null)
             return;
-        foreach (Interactable interaction in UnityEngine.Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+        foreach (Interactable interaction in UnityEngine.Object.FindObjectsByType<Interactable>())
             if (interaction.isActiveAndEnabled)
             {
                 interaction.enabled = false;

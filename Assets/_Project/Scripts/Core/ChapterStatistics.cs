@@ -27,6 +27,7 @@ public sealed class ChapterStatistics : MonoBehaviour
     {
         Instance = this;
         player = playerHealth;
+        Health.DamageApplied -= OnDamage;
         Health.DamageApplied += OnDamage;
     }
     private void Update()

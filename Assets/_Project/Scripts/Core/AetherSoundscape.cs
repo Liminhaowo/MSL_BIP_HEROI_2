@@ -41,6 +41,7 @@ public sealed class AetherSoundscape : MonoBehaviour
 
     public void Initialize(Health player)
     {
+        if (Instance == this) return;
         if (Instance != null && Instance != this) { enabled = false; return; }
         Instance = this;
         AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, AudioListener.volume);

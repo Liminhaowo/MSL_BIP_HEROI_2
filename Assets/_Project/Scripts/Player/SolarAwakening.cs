@@ -203,7 +203,9 @@ public sealed class SolarAwakening : MonoBehaviour
             effect.transform.SetParent(transform, false);
             effect.transform.localPosition = Vector3.up * 1.1f;
             burst = effect.AddComponent<ParticleSystem>();
+            burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = burst.main;
+            main.playOnAwake = false;
             main.loop = false;
             main.duration = 0.65f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);

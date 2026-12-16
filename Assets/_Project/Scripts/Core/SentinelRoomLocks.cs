@@ -84,10 +84,7 @@ public sealed class SentinelRoomLocks : MonoBehaviour
         }
         if (activeRoom != null)
         {
-            bool alive = false;
-            foreach (Health guard in activeRoom.guards)
-                if (guard != null && guard.Current > 0) { alive = true; break; }
-            if (!alive)
+            if (!HasLivingGuards(activeRoom))
             {
                 activeRoom.cleared = true;
                 SetGates(activeRoom, false);
@@ -100,14 +97,18 @@ public sealed class SentinelRoomLocks : MonoBehaviour
         foreach (Room room in rooms)
         {
             if (room.cleared || position.x < room.minX || position.x > room.maxX) continue;
-            bool alive = false;
-            foreach (Health guard in room.guards)
-                if (guard != null && guard.Current > 0) { alive = true; break; }
-            if (!alive) { room.cleared = true; continue; }
+            if (!HasLivingGuards(room)) { room.cleared = true; continue; }
             activeRoom = room;
             SetGates(room, true);
             break;
         }
+    }
+
+    private static bool HasLivingGuards(Room room)
+    {
+        foreach (Health guard in room.guards)
+            if (guard != null && guard.Current > 0) return true;
+        return false;
     }
 
     private static void SetGates(Room room, bool active)

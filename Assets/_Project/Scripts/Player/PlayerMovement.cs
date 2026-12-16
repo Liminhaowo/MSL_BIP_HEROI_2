@@ -48,7 +48,10 @@ public class PlayerMovement : MonoBehaviour
         health = GetComponent<Health>();
 
         if (cam == null)
-            cam = Camera.main != null ? Camera.main.transform : null;
+        {
+            Camera mainCamera = Camera.main;
+            if (mainCamera != null) cam = mainCamera.transform;
+        }
 
         moveAction = InputSystem.actions.FindAction("Move");
         jumpAction = InputSystem.actions.FindAction("Jump");
@@ -84,11 +87,12 @@ public class PlayerMovement : MonoBehaviour
 
     private void Start()
     {
-        if (Camera.main == null)
+        Camera mainCamera = Camera.main;
+        if (mainCamera == null)
             return;
-        orbitCamera = Camera.main.GetComponent<BipCamera>();
+        orbitCamera = mainCamera.GetComponent<BipCamera>();
         if (orbitCamera == null)
-            orbitCamera = Camera.main.gameObject.AddComponent<BipCamera>();
+            orbitCamera = mainCamera.gameObject.AddComponent<BipCamera>();
         if (orbitCamera.target == null)
             orbitCamera.target = transform;
         cam = orbitCamera.transform;

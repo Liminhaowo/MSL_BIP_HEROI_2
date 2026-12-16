@@ -67,11 +67,17 @@ public class BossController : MonoBehaviour, IStunnable
     {
         get
         {
-            summonedSentinels.RemoveAll(item => item == null || !item.gameObject.activeInHierarchy ||
-                (item.GetComponent<Health>() != null && item.GetComponent<Health>().Current <= 0));
+            summonedSentinels.RemoveAll(IsInactiveSummon);
             return summonedSentinels.Count;
         }
     }
+
+    private static bool IsInactiveSummon(SentinelAI sentinel)
+    {
+        if (sentinel == null || !sentinel.gameObject.activeInHierarchy) return true;
+        return sentinel.TryGetComponent(out Health summonHealth) && summonHealth.Current <= 0;
+    }
+
     public void RegisterSummon(SentinelAI sentinel)
     {
         if (sentinel == null) return;

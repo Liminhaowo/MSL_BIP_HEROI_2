@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using System.Collections;
+using UnityEngine.Events;
 
 public enum ChapterStage { Introduction, SentinelTrial, ReturnToLumen, ForgeUnlocked, BossEncounter, VictorySequence, ChapterCompleted, PlayerDefeated }
 
@@ -17,9 +18,10 @@ public sealed class ChapterProgression : MonoBehaviour
                                   Stage == ChapterStage.PlayerDefeated || (cinematics != null && cinematics.BlocksGameplay);
     public ChapterCinematics Cinematics => cinematics;
     private readonly HashSet<Health> defeated = new HashSet<Health>();
-    private readonly List<Health> originalSentinels = new List<Health>();
+    private readonly Dictionary<Health, UnityAction> originalSentinels = new Dictionary<Health, UnityAction>();
     private Health player;
     private BossController boss;
+    private Health bossEventSource;
     private GameObject barrier;
     private Material barrierMaterial;
     private SolarAwakening solar;
@@ -34,6 +36,7 @@ public sealed class ChapterProgression : MonoBehaviour
 
     public void Initialize(Health playerHealth, BossController bossController, SentinelTrialRoster roster = null)
     {
+        if (Instance == this) return;
         if (Instance != null && Instance != this) { enabled = false; return; }
         Instance = this;
         player = playerHealth;
@@ -50,9 +53,10 @@ public sealed class ChapterProgression : MonoBehaviour
         if (GetComponent<ChapterMenus>() == null) gameObject.AddComponent<ChapterMenus>();
         QuestFlags.HasLightPulse = false;
         QuestFlags.BossDefeated = false;
+        bool rosterIsValid = roster != null && IsRosterValid(roster.sentinels);
         if (roster != null)
         {
-            if (IsRosterValid(roster.sentinels))
+            if (rosterIsValid)
                 foreach (Health health in roster.sentinels) RegisterSentinel(health);
             else Debug.LogError("Registro de sentinelas inválido; a provação permanece bloqueada até ser corrigido.", roster);
         }
@@ -66,7 +70,7 @@ public sealed class ChapterProgression : MonoBehaviour
         if (originalSentinels.Count < 6)
             Debug.LogError($"A campanha precisa de pelo menos seis sentinelas; encontradas: {originalSentinels.Count}.", this);
         if (statistics != null) statistics.SetRequiredTotal(originalSentinels.Count);
-        if (roster != null && IsRosterValid(roster.sentinels) && player != null)
+        if (rosterIsValid && player != null)
         {
             SentinelRoomLocks roomLocks = GetComponent<SentinelRoomLocks>();
             if (roomLocks == null) roomLocks = gameObject.AddComponent<SentinelRoomLocks>();
@@ -78,7 +82,8 @@ public sealed class ChapterProgression : MonoBehaviour
             solar = player.GetComponent<SolarAwakening>();
             if (solar == null) solar = player.gameObject.AddComponent<SolarAwakening>();
         }
-        if (boss != null && boss.health != null) boss.health.OnDeath.AddListener(BossDied);
+        bossEventSource = boss != null ? boss.health : null;
+        if (bossEventSource != null) bossEventSource.OnDeath.AddListener(BossDied);
         CreateBarrier();
     }
 
@@ -93,10 +98,10 @@ public sealed class ChapterProgression : MonoBehaviour
 
     private void RegisterSentinel(Health health)
     {
-        if (health == null || originalSentinels.Contains(health)) return;
-        originalSentinels.Add(health);
-        Health captured = health;
-        health.OnDeath.AddListener(() => SentinelDied(captured));
+        if (health == null || originalSentinels.ContainsKey(health)) return;
+        UnityAction onDeath = () => SentinelDied(health);
+        originalSentinels.Add(health, onDeath);
+        health.OnDeath.AddListener(onDeath);
     }
 
     private void CreateBarrier()
@@ -116,7 +121,7 @@ public sealed class ChapterProgression : MonoBehaviour
 
     private void SentinelDied(Health health)
     {
-        if (health == null || health.Current != 0 || !originalSentinels.Contains(health) || !defeated.Add(health)) return;
+        if (health == null || health.Current != 0 || !originalSentinels.ContainsKey(health) || !defeated.Add(health)) return;
         if (statistics != null) statistics.SentinelDefeated(true);
         if (RequiredSentinels >= 6 && defeated.Count >= RequiredSentinels && Stage == ChapterStage.SentinelTrial)
         {
@@ -241,6 +246,10 @@ public sealed class ChapterProgression : MonoBehaviour
     }
     private void OnDestroy()
     {
+        if (player != null) player.OnDeath.RemoveListener(PlayerDied);
+        if (bossEventSource != null) bossEventSource.OnDeath.RemoveListener(BossDied);
+        foreach (var entry in originalSentinels)
+            if (entry.Key != null) entry.Key.OnDeath.RemoveListener(entry.Value);
         if (Instance == this) Instance = null;
         if (barrier != null) Destroy(barrier);
         if (barrierMaterial != null) Destroy(barrierMaterial);

@@ -144,9 +144,9 @@ public class DialogueUI : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance != this) return;
         if (ChapterCinematics.Instance != null)
             ChapterCinematics.Instance.EndDialogueShot();
-        if (Instance == this)
-            Instance = null;
+        Instance = null;
     }
 }

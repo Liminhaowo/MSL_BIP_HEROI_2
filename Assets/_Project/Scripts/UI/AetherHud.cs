@@ -4,7 +4,8 @@ using UnityEngine.UI;
 
 public sealed class AetherHud : MonoBehaviour
 {
-    public static bool IsActive { get; private set; }
+    private static AetherHud owner;
+    public static bool IsActive => owner != null;
     private CampaignStatus status;
     private Health player;
     private PlayerMovement movement;
@@ -32,7 +33,7 @@ public sealed class AetherHud : MonoBehaviour
     public void Initialize(CampaignStatus source)
     {
         if (IsActive) { enabled = false; return; }
-        IsActive = true;
+        owner = this;
         status = source;
         player = status.player;
         if (player != null)
@@ -75,7 +76,7 @@ public sealed class AetherHud : MonoBehaviour
             subscribed = false;
         }
     }
-    private void OnDestroy() { if (IsActive) IsActive = false; }
+    private void OnDestroy() { if (owner == this) owner = null; }
     private void OnHealthChanged(int current, int maximum)
     {
         if (current < lastHealth) healthPulseUntil = Time.unscaledTime + 0.22f;
